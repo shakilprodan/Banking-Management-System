@@ -1,0 +1,136 @@
+{% extends 'banking/base.html' %}
+
+{% block title %}Transaction Report - Banking System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2><i class="fas fa-chart-line me-2"></i>Transaction Report</h2>
+        <p class="text-muted">View and filter your transaction history</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filter Transactions</h5>
+    </div>
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <label for="{{ form.start_date.id_for_label }}" class="form-label">Start Date</label>
+                {{ form.start_date }}
+            </div>
+            <div class="col-md-4">
+                <label for="{{ form.end_date.id_for_label }}" class="form-label">End Date</label>
+                {{ form.end_date }}
+            </div>
+            <div class="col-md-4">
+                <label for="{{ form.transaction_type.id_for_label }}" class="form-label">Transaction Type</label>
+                {{ form.transaction_type }}
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>Filter Results
+                </button>
+                <a href="{% url 'transaction_report' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-refresh me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>Transaction History
+            <span class="badge bg-secondary ms-2">{{ transactions.count }} transactions</span>
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Date & Time</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Balance After</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td><code>{{ transaction.transaction_id }}</code></td>
+                            <td>{{ transaction.timestamp|date:"M d, Y H:i:s" }}</td>
+                            <td>
+                                <span class="badge bg-{% if transaction.transaction_type == 'DEPOSIT' %}success{% elif transaction.transaction_type == 'WITHDRAWAL' %}danger{% elif transaction.transaction_type == 'INTEREST' %}info{% else %}secondary{% endif %}">
+                                    {{ transaction.get_transaction_type_display }}
+                                </span>
+                            </td>
+                            <td class="{% if transaction.transaction_type == 'DEPOSIT' or transaction.transaction_type == 'INTEREST' %}text-success{% elif transaction.transaction_type == 'WITHDRAWAL' %}text-danger{% endif %}">
+                                {% if transaction.transaction_type == 'DEPOSIT' or transaction.transaction_type == 'INTEREST' %}+{% elif transaction.transaction_type == 'WITHDRAWAL' %}-{% endif %}${{ transaction.amount }}
+                            </td>
+                            <td>${{ transaction.balance_after }}</td>
+                            <td>{{ transaction.description|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Summary Statistics -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Deposits</h6>
+                            <h5 class="text-success">
+                                ${% for transaction in transactions %}{% if transaction.transaction_type == 'DEPOSIT' %}{{ transaction.amount|add:0 }}{% endif %}{% endfor %}
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Withdrawals</h6>
+                            <h5 class="text-danger">
+                                ${% for transaction in transactions %}{% if transaction.transaction_type == 'WITHDRAWAL' %}{{ transaction.amount|add:0 }}{% endif %}{% endfor %}
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Interest Earned</h6>
+                            <h5 class="text-info">
+                                ${% for transaction in transactions %}{% if transaction.transaction_type == 'INTEREST' %}{{ transaction.amount|add:0 }}{% endif %}{% endfor %}
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Current Balance</h6>
+                            <h5 class="text-primary">${{ account.balance }}</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="text-center text-muted">
+                <i class="fas fa-inbox fa-3x mb-3"></i>
+                <p>No transactions found for the selected criteria.</p>
+                <p>Try adjusting your filter settings or make your first transaction!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
